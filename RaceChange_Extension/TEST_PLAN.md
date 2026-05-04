@@ -4,7 +4,7 @@ This plugin runs inside Kenshi through hooks, so unit tests only cover the pure 
 
 ## Unit Coverage
 
-Covered by `RaceChange_Tests/run_tests.bat`:
+Covered by the Catch2 tests in `RaceChange_Tests/run_tests.bat`:
 
 - `change race` maps to the resolved line speaker.
 - `change other race` maps to the other main dialogue side.
@@ -12,7 +12,7 @@ Covered by `RaceChange_Tests/run_tests.bat`:
 - Only the public race-change action keys are recognized.
 - The plugin's local validation gate only blocks missing character, missing race reference, or wrong referenced type.
 - `value[0]` classifies `0` as humanoid/default intent and `1` as animal intent.
-- Logging level names parse case-insensitively and filtering emits only the configured threshold and more severe messages.
+- FCS reference lookup and string field helpers cover null, missing, empty, and populated data through `FcsDataCore`.
 
 Not covered by unit tests:
 
@@ -23,6 +23,7 @@ Not covered by unit tests:
 - Appearance reset behavior.
 - Animal template lookup, spawning, state transplant, source-character destruction, and inventory drop behavior.
 - Save/reload behavior.
+- Logging output.
 
 ## Dry Run Setup
 

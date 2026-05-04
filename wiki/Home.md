@@ -22,6 +22,8 @@ All of this is authored entirely in the FCS editor with no scripting required.
 | Authors using skill conditions | [Conditions](Conditions) |
 | Plugin authors adding custom stats | [For Plugin Authors](For-Plugin-Authors) |
 | Anyone who wants the full field reference | [FCS Schema Reference](FCS-Schema-Reference) |
+| Plugin authors copying the RaceChange test pattern | [RaceChange Testing](RaceChange-Testing) |
+| Plugin authors testing runtime-coupled code | [Testing Seams and Adapters](Testing-Seams-and-Adapters) |
 
 ## How it works
 

@@ -91,6 +91,7 @@
     <ClCompile Include="src\actions\appearance\AppearanceActions.cpp" />
     <ClCompile Include="src\actions\inventory\InventoryActions.cpp" />
     <ClCompile Include="src\FcsData.cpp" />
+    <ClCompile Include="src\FcsDataCore.cpp" />
     <ClCompile Include="src\Logging.cpp" />
     <ClCompile Include="src\RaceActions.cpp" />
     <ClCompile Include="src\RaceChange_Extension.cpp" />
@@ -102,6 +103,7 @@
     <ClInclude Include="src\actions\appearance\AppearanceActions.h" />
     <ClInclude Include="src\actions\inventory\InventoryActions.h" />
     <ClInclude Include="src\FcsData.h" />
+    <ClInclude Include="src\FcsDataCore.h" />
     <ClInclude Include="src\Logging.h" />
     <ClInclude Include="src\RaceActions.h" />
     <ClInclude Include="src\Targets.h" />

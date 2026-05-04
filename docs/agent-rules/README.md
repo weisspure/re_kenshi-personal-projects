@@ -8,6 +8,7 @@ Use these as leaf rule docs. Load only what the current task needs.
 - [re-kenshi-runtime.md](re-kenshi-runtime.md)
 - [fcs-schema.md](fcs-schema.md)
 - [dialogue-identity.md](dialogue-identity.md)
+- [racechange-testing.md](racechange-testing.md)
 
 ## Usage Pattern
 - Start from [AGENTS.md](../../AGENTS.md).

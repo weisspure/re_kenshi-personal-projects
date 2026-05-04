@@ -1,6 +1,44 @@
 #include "FcsData.h"
 
+#include "FcsDataCore.h"
 #include "Logging.h"
+
+namespace
+{
+/** Convert a real Kenshi reference into the pure shape used by FcsDataCore. */
+FcsReferenceInfo ToFcsReferenceInfo(const GameDataReference& reference)
+{
+	FcsReferenceInfo info;
+	info.sid = reference.sid;
+	info.values[0] = reference.values[0];
+	info.values[1] = reference.values[1];
+	info.values[2] = reference.values[2];
+	info.pointerDescription = DescribeGameData(reference.ptr);
+	return info;
+}
+
+/**
+ * Copy only the `GameData::objectReferences` fields that diagnostic helpers need.
+ *
+ * This keeps unit-testable behavior in `FcsDataCore` while this file remains the thin
+ * adapter that knows about Kenshi runtime types.
+ */
+FcsReferenceMap ToFcsReferenceMap(const GameData* data)
+{
+	FcsReferenceMap result;
+	if (data == 0)
+		return result;
+
+	for (auto it = data->objectReferences.begin(); it != data->objectReferences.end(); ++it)
+	{
+		FcsReferenceList& list = result[it->first];
+		for (auto refIt = it->second.begin(); refIt != it->second.end(); ++refIt)
+			list.push_back(ToFcsReferenceInfo(*refIt));
+	}
+
+	return result;
+}
+}
 
 Ogre::vector<GameDataReference>::type* FindReferences(GameData* data, const std::string& key)
 {
@@ -29,46 +67,18 @@ std::string GetFcsStringField(GameData* data, const std::string& key)
 std::string DescribeFcsObjectReferenceKeys(GameData* data)
 {
 	if (data == 0)
-		return "lineData=null";
+		return DescribeFcsReferenceKeys(0);
 
-	if (data->objectReferences.empty())
-		return "none";
-
-	std::string result;
-	for (auto it = data->objectReferences.begin(); it != data->objectReferences.end(); ++it)
-	{
-		if (!result.empty())
-			result += "; ";
-
-		result += it->first + "[" + IntToString((int)it->second.size()) + "]";
-
-		if (!it->second.empty())
-		{
-			const GameDataReference& first = it->second[0];
-			result += " firstSid=\"" + first.sid + "\"";
-			result += " firstVal0=" + IntToString(first.values[0]);
-			result += " firstPtr={" + DescribeGameData(first.ptr) + "}";
-		}
-	}
-
-	return result;
+	FcsReferenceMap references = ToFcsReferenceMap(data);
+	return DescribeFcsReferenceKeys(&references);
 }
 
 std::string DescribeFirstFcsReference(GameData* data, const std::string& key)
 {
 	if (data == 0)
-		return "data=null";
+		return DescribeFirstFcsReferenceValue(0, key);
 
-	auto it = data->objectReferences.find(key);
-	if (it == data->objectReferences.end())
-		return "missing";
-
-	if (it->second.empty())
-		return "empty";
-
-	const GameDataReference& first = it->second[0];
-	return "sid=\"" + first.sid + "\"" +
-		   " | values=(" + IntToString(first.values[0]) + "," + IntToString(first.values[1]) + "," + IntToString(first.values[2]) + ")" +
-		   " | ptr={" + DescribeGameData(first.ptr) + "}";
+	FcsReferenceMap references = ToFcsReferenceMap(data);
+	return DescribeFirstFcsReferenceValue(&references, key);
 }
 

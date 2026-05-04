@@ -35,27 +35,27 @@ function Initialize-InferredMacros {
 	Add-InferredMacro "KENSHILIB_DEPS_DIR" $depsDir
 
 	$kenshiLibRoot = Get-ChildItem -Path $depsDir -Directory -Recurse -ErrorAction SilentlyContinue |
-		Where-Object {
-			(Test-Path (Join-Path $_.FullName "Include")) -and
-			(Test-Path (Join-Path $_.FullName "Libraries"))
-		} |
-		Sort-Object {
-			if ($_.Parent.FullName -eq [System.IO.Path]::GetFullPath($depsDir)) { 0 } else { 1 }
-		}, FullName |
-		Select-Object -First 1
+	Where-Object {
+		(Test-Path (Join-Path $_.FullName "Include")) -and
+		(Test-Path (Join-Path $_.FullName "Libraries"))
+	} |
+	Sort-Object {
+		if ($_.Parent.FullName -eq [System.IO.Path]::GetFullPath($depsDir)) { 0 } else { 1 }
+	}, FullName |
+	Select-Object -First 1
 	if ($kenshiLibRoot) {
 		Add-InferredMacro "KENSHILIB_DIR" $kenshiLibRoot.FullName
 	}
 
 	$boostRoot = Get-ChildItem -Path $depsDir -Directory -Recurse -Filter "boost_*" -ErrorAction SilentlyContinue |
-		Where-Object {
-			(Test-Path (Join-Path $_.FullName "boost")) -and
-			(Test-Path (Join-Path $_.FullName "stage\lib"))
-		} |
-		Sort-Object {
-			if ($_.Parent.FullName -eq [System.IO.Path]::GetFullPath($depsDir)) { 0 } else { 1 }
-		}, FullName |
-		Select-Object -First 1
+	Where-Object {
+		(Test-Path (Join-Path $_.FullName "boost")) -and
+		(Test-Path (Join-Path $_.FullName "stage\lib"))
+	} |
+	Sort-Object {
+		if ($_.Parent.FullName -eq [System.IO.Path]::GetFullPath($depsDir)) { 0 } else { 1 }
+	}, FullName |
+	Select-Object -First 1
 	if ($boostRoot) {
 		Add-InferredMacro "BOOST_INCLUDE_PATH" $boostRoot.FullName
 		Add-InferredMacro "BOOST_ROOT" $boostRoot.FullName
@@ -71,13 +71,13 @@ function Split-MsbuildList([string]$value) {
 	}
 
 	return $value -split ";" |
-		ForEach-Object { $_.Trim() } |
-		Where-Object {
-			$_ -and
-			$_ -notmatch "^%\(" -and
-			$_ -notmatch "^\$\((IncludePath|LibraryPath)\)$" -and
-			$_ -notmatch "^\$\((PreprocessorDefinitions|AdditionalIncludeDirectories)\)$"
-		}
+	ForEach-Object { $_.Trim() } |
+	Where-Object {
+		$_ -and
+		$_ -notmatch "^%\(" -and
+		$_ -notmatch "^\$\((IncludePath|LibraryPath)\)$" -and
+		$_ -notmatch "^\$\((PreprocessorDefinitions|AdditionalIncludeDirectories)\)$"
+	}
 }
 
 function Expand-MsbuildMacros([string]$value, [string]$projectDir) {
@@ -91,17 +91,17 @@ function Expand-MsbuildMacros([string]$value, [string]$projectDir) {
 	$expanded = $expanded -replace "\$\(Platform\)", $Platform
 
 	$expanded = [Regex]::Replace($expanded, "\$\(([^)]+)\)", {
-		param($match)
-		$name = $match.Groups[1].Value
-		$envValue = [Environment]::GetEnvironmentVariable($name)
-		if (![string]::IsNullOrWhiteSpace($envValue)) {
-			return $envValue
-		}
-		if ($inferredMacros.ContainsKey($name)) {
-			return $inferredMacros[$name]
-		}
-		return $match.Value
-	})
+			param($match)
+			$name = $match.Groups[1].Value
+			$envValue = [Environment]::GetEnvironmentVariable($name)
+			if (![string]::IsNullOrWhiteSpace($envValue)) {
+				return $envValue
+			}
+			if ($inferredMacros.ContainsKey($name)) {
+				return $inferredMacros[$name]
+			}
+			return $match.Value
+		})
 
 	return $expanded
 }
@@ -124,8 +124,11 @@ function Normalize-PathForCompileDb([string]$path, [string]$baseDir) {
 }
 
 $projects = Get-ChildItem -Path $repoRoot -Recurse -Filter "*.vcxproj" |
-	Where-Object { $_.FullName -notmatch "\\(x64|Debug|Release|\.vs)\\" } |
-	Sort-Object FullName
+Where-Object {
+	$_.FullName -notmatch "\\(x64|Debug|Release|\.vs)\\" -and
+	$_.FullName -notlike "*_Tests*"
+} |
+Sort-Object FullName
 
 $entries = New-Object System.Collections.Generic.List[object]
 
@@ -144,10 +147,10 @@ foreach ($project in $projects) {
 	}
 
 	$propertyGroups = $xml.SelectNodes("//msb:PropertyGroup", $msbuildNs) |
-		Where-Object {
-			$condition = $_.GetAttribute("Condition")
-			!$condition -or $condition.Contains($configNeedle)
-		}
+	Where-Object {
+		$condition = $_.GetAttribute("Condition")
+		!$condition -or $condition.Contains($configNeedle)
+	}
 	foreach ($group in $propertyGroups) {
 		if ($group.IncludePath) {
 			foreach ($item in Split-MsbuildList (Expand-MsbuildMacros ([string]$group.IncludePath) $projectDir)) {
@@ -157,10 +160,10 @@ foreach ($project in $projects) {
 	}
 
 	$itemDefinitions = $xml.SelectNodes("//msb:ItemDefinitionGroup", $msbuildNs) |
-		Where-Object {
-			$condition = $_.GetAttribute("Condition")
-			!$condition -or $condition.Contains($configNeedle)
-		}
+	Where-Object {
+		$condition = $_.GetAttribute("Condition")
+		!$condition -or $condition.Contains($configNeedle)
+	}
 	foreach ($definition in $itemDefinitions) {
 		$compile = $definition.SelectSingleNode("msb:ClCompile", $msbuildNs)
 		if (!$compile) {
@@ -183,15 +186,15 @@ foreach ($project in $projects) {
 	}
 
 	$includeArgs = $includeValues |
-		ForEach-Object { Normalize-PathForCompileDb $_ $projectDir } |
-		Where-Object { $_ } |
-		Sort-Object -Unique |
-		ForEach-Object { @("/I", $_) }
+	ForEach-Object { Normalize-PathForCompileDb $_ $projectDir } |
+	Where-Object { $_ } |
+	Sort-Object -Unique |
+	ForEach-Object { @("/I", $_) }
 
 	$defineArgs = $defineValues |
-		Where-Object { $_ } |
-		Sort-Object -Unique |
-		ForEach-Object { "/D$_" }
+	Where-Object { $_ } |
+	Sort-Object -Unique |
+	ForEach-Object { "/D$_" }
 
 	$sources = $xml.SelectNodes("//msb:ClCompile[@Include]", $msbuildNs)
 	foreach ($source in $sources) {
@@ -212,10 +215,10 @@ foreach ($project in $projects) {
 		) + $defineArgs + $includeArgs + @("/c", $sourcePath)
 
 		$entries.Add([ordered]@{
-			directory = $projectDir
-			file = $sourcePath
-			arguments = $args
-		})
+				directory = $projectDir
+				file      = $sourcePath
+				arguments = $args
+			})
 	}
 }
 

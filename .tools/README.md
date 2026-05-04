@@ -14,6 +14,16 @@ StatModification_Tests\run_tests.bat
 
 This builds and runs the `StatModification_Tests` v100 console test project. The project uses Boost.Test from `BOOST_INCLUDE_PATH` in header-only mode, so it does not add a separate test framework binary dependency.
 
+## RaceChange unit tests
+
+From the repo root:
+
+```cmd
+RaceChange_Tests\run_tests.bat
+```
+
+This builds and runs the `RaceChange_Tests` console project with the modern Visual Studio toolset and vendored Catch2 v3. The test executable is not shipped. Production artifact validation still comes from `RaceChange_Extension\build.bat`, which remains on the v100 toolset.
+
 ## Refresh Serena
 
 From the repo root:
@@ -59,7 +69,7 @@ The C# FCS folders include small local `.sln` files because Serena's OmniSharp b
 powershell -ExecutionPolicy Bypass -File .tools\generate_compile_commands.ps1
 ```
 
-The generator scans the repo for remaining `*.vcxproj` files, reads their Release x64 include paths and defines, and writes a local `compile_commands.json`.
+The generator scans the repo for remaining production-era `*.vcxproj` files, reads their Release x64 include paths and defines, and writes a local `compile_commands.json`. It skips the modern Catch2 `RaceChange_Tests` project so code intelligence does not mix test-only compiler assumptions into the production artifact database.
 
 The generated file is ignored by git because it contains absolute paths. Re-run the script after moving the repo, changing dependency paths, adding C++ files, or deleting projects.
 

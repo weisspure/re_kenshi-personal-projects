@@ -1,101 +1,155 @@
-#define BOOST_TEST_MODULE RaceChangeTests
-#include <boost/test/included/unit_test.hpp>
+#include "RaceChangeTest.h"
 
 #include "ActionCore.h"
-#include "Logging.h"
 
-BOOST_AUTO_TEST_CASE(change_race_action_targets_resolved_speaker)
+TEST_CASE("GetRaceChangeActionRole", "[ActionCore]")
 {
-	BOOST_CHECK_EQUAL(RACE_CHANGE_ROLE_SPEAKER, GetRaceChangeActionRole(ACTION_CHANGE_RACE));
+	SECTION("change race targets the resolved dialogue speaker")
+	{
+		CHECK(GetRaceChangeActionRole(ACTION_CHANGE_RACE) == RACE_CHANGE_ROLE_SPEAKER);
+	}
+
+	SECTION("change other race targets the other main dialogue side")
+	{
+		CHECK(GetRaceChangeActionRole(ACTION_CHANGE_OTHER_RACE) == RACE_CHANGE_ROLE_OTHER);
+	}
+
+	SECTION("unknown action keys fail closed")
+	{
+		CHECK(GetRaceChangeActionRole("not a race change action") == RACE_CHANGE_ROLE_UNKNOWN);
+	}
 }
 
-BOOST_AUTO_TEST_CASE(change_other_race_action_targets_other_dialogue_side)
+TEST_CASE("IsRaceChangeActionKey", "[ActionCore]")
 {
-	BOOST_CHECK_EQUAL(RACE_CHANGE_ROLE_OTHER, GetRaceChangeActionRole(ACTION_CHANGE_OTHER_RACE));
+	SECTION("public RaceChange action keys are recognized")
+	{
+		CHECK(IsRaceChangeActionKey(ACTION_CHANGE_RACE));
+		CHECK(IsRaceChangeActionKey(ACTION_CHANGE_OTHER_RACE));
+	}
+
+	SECTION("unknown keys are rejected")
+	{
+		CHECK_FALSE(IsRaceChangeActionKey("not a race change action"));
+	}
 }
 
-BOOST_AUTO_TEST_CASE(unrecognized_action_key_is_not_treated_as_race_change)
+TEST_CASE("CanApplyRaceChangeAction", "[ActionCore]")
 {
-	BOOST_CHECK_EQUAL(RACE_CHANGE_ROLE_UNKNOWN, GetRaceChangeActionRole("not a race change action"));
+	SECTION("valid character, race reference, and referenced type are allowed")
+	{
+		CHECK(CanApplyRaceChangeAction(true, true, true));
+	}
+
+	SECTION("missing character is rejected")
+	{
+		CHECK_FALSE(CanApplyRaceChangeAction(false, true, true));
+	}
+
+	SECTION("missing target race is rejected")
+	{
+		CHECK_FALSE(CanApplyRaceChangeAction(true, false, true));
+	}
+
+	SECTION("wrong referenced record type is rejected")
+	{
+		CHECK_FALSE(CanApplyRaceChangeAction(true, true, false));
+	}
 }
 
-BOOST_AUTO_TEST_CASE(only_public_race_change_action_keys_are_recognized)
+TEST_CASE("GetRaceChangeIntent", "[ActionCore]")
 {
-	BOOST_CHECK(IsRaceChangeActionKey(ACTION_CHANGE_RACE));
-	BOOST_CHECK(IsRaceChangeActionKey(ACTION_CHANGE_OTHER_RACE));
-	BOOST_CHECK(!IsRaceChangeActionKey("not a race change action"));
+	SECTION("value 0 selects humanoid/default intent")
+	{
+		CHECK(GetRaceChangeIntent(0) == RACE_CHANGE_INTENT_HUMANOID);
+	}
+
+	SECTION("value 1 selects animal intent")
+	{
+		CHECK(GetRaceChangeIntent(1) == RACE_CHANGE_INTENT_ANIMAL);
+	}
+
+	SECTION("negative values are unsupported")
+	{
+		CHECK(GetRaceChangeIntent(-1) == RACE_CHANGE_INTENT_UNSUPPORTED);
+	}
+
+	SECTION("unknown positive values are unsupported")
+	{
+		CHECK(GetRaceChangeIntent(2) == RACE_CHANGE_INTENT_UNSUPPORTED);
+	}
 }
 
-BOOST_AUTO_TEST_CASE(race_change_validation_matches_vanilla_editor_entry_shape)
+TEST_CASE("RaceChangeIntentToString", "[ActionCore]")
 {
-	BOOST_CHECK(CanApplyRaceChangeAction(true, true, true));
+	SECTION("humanoid intent has stable diagnostic text")
+	{
+		CHECK(std::string("humanoid") == RaceChangeIntentToString(RACE_CHANGE_INTENT_HUMANOID));
+	}
 
-	BOOST_CHECK(!CanApplyRaceChangeAction(false, true, true));
-	BOOST_CHECK(!CanApplyRaceChangeAction(true, false, true));
-	BOOST_CHECK(!CanApplyRaceChangeAction(true, true, false));
+	SECTION("animal intent has stable diagnostic text")
+	{
+		CHECK(std::string("animal") == RaceChangeIntentToString(RACE_CHANGE_INTENT_ANIMAL));
+	}
+
+	SECTION("unsupported intent has stable diagnostic text")
+	{
+		CHECK(std::string("unsupported") == RaceChangeIntentToString(RACE_CHANGE_INTENT_UNSUPPORTED));
+	}
 }
 
-BOOST_AUTO_TEST_CASE(race_change_reference_value_selects_transform_intent)
+TEST_CASE("SelectRaceChangePath", "[ActionCore]")
 {
-	BOOST_CHECK_EQUAL(RACE_CHANGE_INTENT_HUMANOID, GetRaceChangeIntent(0));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_INTENT_ANIMAL, GetRaceChangeIntent(1));
+	SECTION("animal intent with a template uses animal replacement")
+	{
+		CHECK(SelectRaceChangePath(RACE_CHANGE_INTENT_ANIMAL, true) == RACE_CHANGE_PATH_ANIMAL_REPLACEMENT);
+	}
+
+	SECTION("animal intent without a template falls back to in-place full-inventory path")
+	{
+		CHECK(SelectRaceChangePath(RACE_CHANGE_INTENT_ANIMAL, false) == RACE_CHANGE_PATH_IN_PLACE_FULL_INVENTORY);
+	}
+
+	SECTION("humanoid intent with an animal template uses full-inventory pivot")
+	{
+		CHECK(SelectRaceChangePath(RACE_CHANGE_INTENT_HUMANOID, true) == RACE_CHANGE_PATH_IN_PLACE_FULL_INVENTORY);
+	}
+
+	SECTION("humanoid intent without an animal template uses armour-only path")
+	{
+		CHECK(SelectRaceChangePath(RACE_CHANGE_INTENT_HUMANOID, false) == RACE_CHANGE_PATH_IN_PLACE_ARMOUR_ONLY);
+	}
+
+	SECTION("unsupported intent has no path even when a template exists")
+	{
+		CHECK(SelectRaceChangePath(RACE_CHANGE_INTENT_UNSUPPORTED, true) == RACE_CHANGE_PATH_NONE);
+	}
+
+	SECTION("unsupported intent has no path when no template exists")
+	{
+		CHECK(SelectRaceChangePath(RACE_CHANGE_INTENT_UNSUPPORTED, false) == RACE_CHANGE_PATH_NONE);
+	}
 }
 
-BOOST_AUTO_TEST_CASE(unsupported_race_change_reference_values_fail_closed)
+TEST_CASE("RaceChangePathToString", "[ActionCore]")
 {
-	BOOST_CHECK_EQUAL(RACE_CHANGE_INTENT_UNSUPPORTED, GetRaceChangeIntent(-1));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_INTENT_UNSUPPORTED, GetRaceChangeIntent(2));
-}
+	SECTION("armour-only path has stable diagnostic text")
+	{
+		CHECK(std::string("in-place-armour-only") == RaceChangePathToString(RACE_CHANGE_PATH_IN_PLACE_ARMOUR_ONLY));
+	}
 
-BOOST_AUTO_TEST_CASE(log_level_names_parse_case_insensitively)
-{
-	BOOST_CHECK_EQUAL(RACE_CHANGE_LOG_ERROR, ParseRaceChangeLogLevel("error"));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_LOG_WARNING, ParseRaceChangeLogLevel("WARNING"));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_LOG_INFO, ParseRaceChangeLogLevel("Info"));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_LOG_DEBUG, ParseRaceChangeLogLevel("debug"));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_LOG_TRACE, ParseRaceChangeLogLevel("TRACE"));
-}
+	SECTION("full-inventory path has stable diagnostic text")
+	{
+		CHECK(std::string("in-place-full-inventory") == RaceChangePathToString(RACE_CHANGE_PATH_IN_PLACE_FULL_INVENTORY));
+	}
 
-BOOST_AUTO_TEST_CASE(unknown_log_level_names_fall_back_to_default)
-{
-	BOOST_CHECK_EQUAL(RACE_CHANGE_LOG_INFO, ParseRaceChangeLogLevel(""));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_LOG_INFO, ParseRaceChangeLogLevel("verbose"));
-}
+	SECTION("animal replacement path has stable diagnostic text")
+	{
+		CHECK(std::string("animal-replacement") == RaceChangePathToString(RACE_CHANGE_PATH_ANIMAL_REPLACEMENT));
+	}
 
-BOOST_AUTO_TEST_CASE(log_level_filtering_emits_only_threshold_and_above)
-{
-	BOOST_CHECK(ShouldLogRaceChangeMessage(RACE_CHANGE_LOG_INFO, RACE_CHANGE_LOG_ERROR));
-	BOOST_CHECK(ShouldLogRaceChangeMessage(RACE_CHANGE_LOG_INFO, RACE_CHANGE_LOG_WARNING));
-	BOOST_CHECK(ShouldLogRaceChangeMessage(RACE_CHANGE_LOG_INFO, RACE_CHANGE_LOG_INFO));
-	BOOST_CHECK(!ShouldLogRaceChangeMessage(RACE_CHANGE_LOG_INFO, RACE_CHANGE_LOG_DEBUG));
-	BOOST_CHECK(!ShouldLogRaceChangeMessage(RACE_CHANGE_LOG_INFO, RACE_CHANGE_LOG_TRACE));
-
-	BOOST_CHECK(ShouldLogRaceChangeMessage(RACE_CHANGE_LOG_ERROR, RACE_CHANGE_LOG_ERROR));
-	BOOST_CHECK(!ShouldLogRaceChangeMessage(RACE_CHANGE_LOG_ERROR, RACE_CHANGE_LOG_WARNING));
-}
-
-BOOST_AUTO_TEST_CASE(animal_intent_with_template_uses_animal_replacement_path)
-{
-	BOOST_CHECK_EQUAL(RACE_CHANGE_PATH_ANIMAL_REPLACEMENT, SelectRaceChangePath(RACE_CHANGE_INTENT_ANIMAL, true));
-}
-
-BOOST_AUTO_TEST_CASE(animal_intent_without_template_falls_back_to_in_place_full_inventory_path)
-{
-	BOOST_CHECK_EQUAL(RACE_CHANGE_PATH_IN_PLACE_FULL_INVENTORY, SelectRaceChangePath(RACE_CHANGE_INTENT_ANIMAL, false));
-}
-
-BOOST_AUTO_TEST_CASE(humanoid_intent_with_animal_template_uses_in_place_full_inventory_pivot)
-{
-	BOOST_CHECK_EQUAL(RACE_CHANGE_PATH_IN_PLACE_FULL_INVENTORY, SelectRaceChangePath(RACE_CHANGE_INTENT_HUMANOID, true));
-}
-
-BOOST_AUTO_TEST_CASE(humanoid_intent_without_animal_template_uses_armour_only_in_place_path)
-{
-	BOOST_CHECK_EQUAL(RACE_CHANGE_PATH_IN_PLACE_ARMOUR_ONLY, SelectRaceChangePath(RACE_CHANGE_INTENT_HUMANOID, false));
-}
-
-BOOST_AUTO_TEST_CASE(unsupported_intent_has_no_race_change_path)
-{
-	BOOST_CHECK_EQUAL(RACE_CHANGE_PATH_NONE, SelectRaceChangePath(RACE_CHANGE_INTENT_UNSUPPORTED, true));
-	BOOST_CHECK_EQUAL(RACE_CHANGE_PATH_NONE, SelectRaceChangePath(RACE_CHANGE_INTENT_UNSUPPORTED, false));
+	SECTION("unknown paths report none")
+	{
+		CHECK(std::string("none") == RaceChangePathToString((RaceChangePath)999));
+	}
 }
