@@ -31,8 +31,8 @@ Read only what task needs. No bulk reads.
 
 - Generate compile DB: powershell -ExecutionPolicy Bypass -File .tools/generate_compile_commands.ps1
 - Refresh after broad C++ changes: powershell -ExecutionPolicy Bypass -File .tools/refresh_serena.ps1
-- If compile_commands.json already good, run serena project index or VS Code task Reindex Serena.
-- Ignore warning flood "Unhandled method 'window/logMessage'"; check exit code.
+- If compile_commands.json already good, prefer project-specific reindex: run `Reindex Serena` task and pick the project from the dropdown; choose "Whole workspace" only for cross-project work.
+- Serena refresh/reindex wrappers filter known LSP notification noise; check exit code.
 - Serena strong for narrow symbol/reference work; weak for random header browsing.
 - For raw deps/header reads use read_file or rg.
 - Do not re-debug Serena setup unless clearly broken.

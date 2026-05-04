@@ -19,21 +19,15 @@ if (!$?) {
 	throw "generate_compile_commands.ps1 failed."
 }
 
-$serenaCommand = Get-Command serena -ErrorAction SilentlyContinue
-if ($null -eq $serenaCommand) {
-	throw "The 'serena' command was not found on PATH. Compile commands were regenerated, but Serena was not re-indexed."
+$indexScript = Join-Path $PSScriptRoot "invoke_serena_project_index.ps1"
+if (!(Test-Path $indexScript)) {
+	throw "Missing Serena index wrapper: $indexScript"
 }
 
 Write-Host "[refresh_serena] Re-indexing Serena project..."
-Push-Location $repoRoot
-try {
-	& $serenaCommand.Source project index
-	if (!$?) {
-		throw "serena project index failed."
-	}
-}
-finally {
-	Pop-Location
+& $indexScript -Project $repoRoot
+if (!$?) {
+	throw "serena project index failed."
 }
 
 Write-Host "[refresh_serena] Done."

@@ -25,10 +25,33 @@ powershell -ExecutionPolicy Bypass -File .tools\refresh_serena.ps1
 This regenerates `compile_commands.json`, then runs:
 
 ```powershell
-serena project index
+.tools\invoke_serena_project_index.ps1
 ```
 
-If Serena is not installed or not on `PATH`, the compile database is still generated before the script reports the missing `serena` command.
+The wrapper preserves Serena's exit code and filters known noisy LSP notification warnings such as `Unhandled method 'window/logMessage'`. If Serena is not installed or not on `PATH`, the compile database is still generated before the script reports the missing `serena` command.
+
+## Reindex one solution project
+
+Each `.vcxproj` and `.csproj` folder has its own Serena project and cache under that folder's `.serena` directory. Use the project-specific VS Code tasks when working in one solution project:
+
+- `Reindex Serena: DialogueIdentityProbe`
+- `Reindex Serena: RaceChange_Extension`
+- `Reindex Serena: RaceChange_Tests`
+- `Reindex Serena: SkillIncrease`
+- `Reindex Serena: SkillIncrease_FCS`
+- `Reindex Serena: StatModification_Extension`
+- `Reindex Serena: StatModification_FCS`
+- `Reindex Serena: StatModification_Tests`
+
+The equivalent command is:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .tools\invoke_serena_project_index.ps1 -Project <project-folder>
+```
+
+Use `Refresh Serena` only when the repo-level compile database also needs regeneration.
+
+The C# FCS folders include small local `.sln` files because Serena's OmniSharp backend requires a solution file in the project root.
 
 ## Generate compile_commands.json only
 
@@ -65,23 +88,20 @@ Inside that deps folder it searches for:
 
 It also infers `$(SolutionDir)` as the repo root so local project-to-project include paths resolve correctly.
 
-## Serena MCP file tools and KenshiLib headers
+## Serena MCP and KenshiLib headers
 
-Serena's symbol search and pattern search tools need the deps folder to be **inside the project root**. Create a directory junction once:
+Serena indexes this repo, each solution project folder, and the dependency repo as separate projects. Do not create a root-level `deps` junction just for Serena indexing.
 
-```cmd
-cd /d C:\Git\KenshiLib_Examples
-mklink /J deps ..\KenshiLib_Examples_deps
-```
-
-The junction is excluded from git via `.git/info/exclude` (local only — never committed). It is **not** in `.gitignore`, which is intentional: Serena respects `.gitignore` via `ignore_all_files_in_gitignore: true` in `.serena/project.yml`, so putting `deps` in `.gitignore` would silently prevent Serena from traversing it.
-
-Boost headers inside the junction are excluded from Serena indexing via `ignored_paths` in `.serena/project.yml` to avoid scanning ~36k files. KenshiLib headers under `deps/KenshiLib/Include/` are indexed.
-
-After creating the junction, reindex:
+Reindex this repo after broad source changes:
 
 ```powershell
-serena project index
+serena project index C:\Git\KenshiLib_Personal_Projects
 ```
 
-clangd does not need the junction — it uses absolute paths in `compile_commands.json` directly.
+Reindex the dependency repo only when dependency headers change:
+
+```powershell
+serena project index C:\Git\KenshiLib_Examples_deps
+```
+
+This keeps the caches independent, so refreshing `KenshiLib_Examples_deps` or one solution project does not reindex the rest of this repo. clangd uses absolute paths in `compile_commands.json` directly.

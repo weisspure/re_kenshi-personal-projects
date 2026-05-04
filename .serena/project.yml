@@ -1,5 +1,5 @@
 # the name by which the project can be referenced within Serena
-project_name: "KenshiLib_Examples"
+project_name: "KenshiLib_Personal_Projects"
 
 
 # list of languages for which language servers are started; choose from:
@@ -58,8 +58,7 @@ ls_specific_settings: {}
 # list of additional paths to ignore in this project.
 # Same syntax as gitignore, so you can use * and **.
 # Note: global ignored_paths from serena_config.yml are also applied additively.
-ignored_paths:
-- deps/boost_1_60_0/
+ignored_paths: []
 
 # whether the project is in read-only mode
 # If set to true, all editing tools will be disabled and attempts to use them will result in an error

@@ -42,6 +42,8 @@ powershell -ExecutionPolicy Bypass -File .tools\generate_compile_commands.ps1
 
 In VS Code, the included task **Refresh Serena** runs the same refresh script.
 
+The repo also includes project-specific **Reindex Serena: ...** tasks for each `.vcxproj` and `.csproj` folder. Use those when you only need to refresh one solution project's Serena cache.
+
 ---
 
 ## Part 1. Set up dependencies and toolchain

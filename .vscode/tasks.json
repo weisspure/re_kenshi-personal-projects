@@ -1,13 +1,35 @@
 {
     "version": "2.0.0",
+    "inputs": [
+        {
+            "id": "serenaProject",
+            "type": "pickString",
+            "description": "Select project to reindex (or whole workspace)",
+            "options": [
+                { "label": "Whole workspace", "value": "${workspaceFolder}" },
+                { "label": "DialogueIdentityProbe", "value": "${workspaceFolder}\\DialogueIdentityProbe" },
+                { "label": "RaceChange_Extension", "value": "${workspaceFolder}\\RaceChange_Extension" },
+                { "label": "RaceChange_Tests", "value": "${workspaceFolder}\\RaceChange_Tests" },
+                { "label": "SkillIncrease", "value": "${workspaceFolder}\\SkillIncrease" },
+                { "label": "SkillIncrease_FCS", "value": "${workspaceFolder}\\SkillIncrease_FCS" },
+                { "label": "StatModification_Extension", "value": "${workspaceFolder}\\StatModification_Extension" },
+                { "label": "StatModification_FCS", "value": "${workspaceFolder}\\StatModification_FCS" },
+                { "label": "StatModification_Tests", "value": "${workspaceFolder}\\StatModification_Tests" }
+            ]
+        }
+    ],
     "tasks": [
         {
             "label": "Reindex Serena",
             "type": "shell",
-            "command": "serena",
+            "command": "powershell",
             "args": [
-                "project",
-                "index"
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\.tools\\invoke_serena_project_index.ps1",
+                "-Project",
+                "${input:serenaProject}"
             ],
             "options": {
                 "cwd": "${workspaceFolder}"
